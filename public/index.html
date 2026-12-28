@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShiftLedger — Contactless Comfort-Shift &amp; Settling Companion</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="replay-badge" id="source-badge" role="note">Choose an input source. Offline Preview Replay uses scripted data.</div>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="monogram" aria-hidden="true">SL</span>
+        <div>
+          <h1>ShiftLedger</h1>
+          <p class="subtitle">Contactless Seated Comfort-Shift &amp; Post-Shift Settling Companion</p>
+        </div>
+      </div>
+      <div class="badges" aria-label="Runtime privacy badges">
+        <span class="badge badge-navy" id="badge-sdk">@smartspectra/node-sdk v3.5.0</span>
+        <span class="badge badge-red" id="badge-telemetry">SDK Telemetry: OFF</span>
+        <span class="badge badge-outline" id="badge-ram">RAM-Only · 127.0.0.1</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <!-- Consent Gate Panel -->
+    <section class="card consent-card" id="consent-panel" aria-labelledby="consent-heading">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">STEP 1 · EXPLICIT CAMERA CONSENT &amp; PRIVACY GATE</span>
+          <h2 id="consent-heading">Nothing starts until you opt in</h2>
+        </div>
+        <span class="phase-pill" id="phase-pill">AWAITING CONSENT</span>
+      </div>
+
+      <p class="lead">
+        ShiftLedger is a strictly non-diagnostic everyday comfort habit tool for people who sit for long hours in a mobility device.
+        Your camera never turns on at page load, raw frames are never saved to disk, and ShiftLedger keeps its own data in memory only.
+      </p>
+
+      <div class="privacy-note" id="privacy-note">
+        <strong>Before you start a live mode:</strong> Live Camera and Recorded Video File modes are for adults 18 and over, use a Presage API key, and need an internet connection.
+        Per Presage's SDK privacy policy, during SDK sessions the SDK automatically sends derived measurements (pulse, breathing, HRV) to Presage, where Anthropic generates AI "Insights" from them. This cannot currently be turned off, and turning SDK telemetry off does not stop it.
+        "Live SDK run (recorded clip)" plays back readings already captured from a real SDK run and starts no new SDK session. Offline Preview Replay uses scripted data and sends nothing.
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="mode-select">Input Source</label>
+          <select id="mode-select">
+            <option value="recorded" selected>Live SDK run (recorded clip) — captured Presage readings</option>
+            <option value="preview">Offline Preview Replay (scripted data, no API key)</option>
+            <option value="camera">Live Camera (useCamera, API key, 18+)</option>
+            <option value="file">Recorded Video File (useFile, API key, 18+)</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="video-path-wrap" hidden>
+          <label for="video-path">Local Video Path (.mp4 / .mov)</label>
+          <input id="video-path" type="text" placeholder="/path/to/seated-clip.mp4" />
+        </div>
+
+        <div class="control-group">
+          <label for="cadence-input">Shift Cadence (min)</label>
+          <input id="cadence-input" type="number" min="5" max="60" value="20" />
+        </div>
+
+        <div class="control-group">
+          <label for="hold-input">Auto-Credit Lean Hold (sec)</label>
+          <input id="hold-input" type="number" min="6" max="30" value="12" />
+        </div>
+      </div>
+
+      <div class="checkbox-stack">
+        <label class="check-row">
+          <input type="checkbox" id="consent-checkbox" />
+          <span>
+            <strong>I explicitly consent</strong> to activating my selected input source for contactless comfort-shift tracking.
+            I understand ShiftLedger is for everyday comfort awareness only — not medical diagnosis or treatment.
+          </span>
+        </label>
+
+        <label class="check-row secondary-check">
+          <input type="checkbox" id="blink-checkbox" />
+          <span>
+            <strong>Optional:</strong> Enable the experimental double-blink gesture.
+            <em>Off by default</em> — when on, it only acts while a comfort nudge is showing, with a cooldown.
+          </span>
+        </label>
+
+        <label class="check-row secondary-check">
+          <input type="checkbox" id="telemetry-checkbox" />
+          <span>
+            <strong>Optional:</strong> Enable Presage SDK telemetry (<code>enableTelemetry: true</code>).
+            <em>Off by default</em> — ShiftLedger asks the SDK not to send session summaries or readiness reports. This does not turn off Insights.
+          </span>
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="btn-start" disabled>Start Session</button>
+        <button class="btn btn-secondary" id="btn-stop" disabled>Stop Session</button>
+        <button class="btn btn-danger" id="btn-wipe">Wipe Session Data (X)</button>
+        <span class="error-text" id="error-banner" role="alert" aria-live="assertive"></span>
+      </div>
+    </section>
+
+    <!-- Live Status & Nudge Banner -->
+    <section class="nudge-banner" id="nudge-banner" hidden role="status" aria-live="polite">
+      <div class="nudge-copy">
+        <strong id="nudge-title">Comfort Shift Suggested</strong>
+        <span id="nudge-message"></span>
+      </div>
+      <div class="nudge-actions">
+        <button class="btn btn-primary btn-sm" id="btn-log-shift">Log Shift (Space)</button>
+        <button class="btn btn-secondary btn-sm" id="btn-snooze">Snooze 5m (S)</button>
+      </div>
+    </section>
+
+    <section class="card clip-card" id="clip-card" hidden aria-labelledby="clip-heading">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">LIVE SDK RUN · RECORDED CLIP</span>
+          <h2 id="clip-heading">Clip processed by @smartspectra/node-sdk useFile()</h2>
+        </div>
+        <span class="mode-tag" id="clip-meta">docs/live-run.json</span>
+      </div>
+      <video id="clip-video" src="/clips/live-run.mp4" muted playsinline preload="auto" controls></video>
+      <p class="clip-note" id="clip-note">Readings below are the real SDK output saved in docs/live-run.json, replayed in clip time. Clip: Coverr, "Man looking at the camera" (Coverr License, free to use).</p>
+    </section>
+
+    <!-- Live Signals Dashboard -->
+    <section class="metrics-grid" aria-label="Live SmartSpectra signals">
+      <article class="card metric-card">
+        <span class="eyebrow">CARDIO · PULSE RATE</span>
+        <div class="metric-value" id="val-pulse">-- <small>bpm</small></div>
+        <div class="metric-meta" id="meta-pulse">Baseline: calibrating...</div>
+      </article>
+
+      <article class="card metric-card">
+        <span class="eyebrow">RESPIRATORY · BREATHING</span>
+        <div class="metric-value" id="val-breathing">-- <small>/min</small></div>
+        <div class="metric-meta" id="meta-breathing">Baseline: calibrating...</div>
+      </article>
+
+      <article class="card metric-card">
+        <span class="eyebrow">CARDIO · HRV (RMSSD)</span>
+        <div class="metric-value" id="val-hrv">-- <small>ms</small></div>
+        <div class="metric-meta" id="meta-hrv">Baseline: calibrating...</div>
+      </article>
+
+      <article class="card metric-card">
+        <span class="eyebrow">POSTURE · LANDMARKS &amp; VALIDATION</span>
+        <div class="metric-value metric-text" id="val-posture">Waiting</div>
+        <div class="metric-meta" id="meta-posture">Auto-credits 12s+ forward or sideways lean</div>
+      </article>
+    </section>
+
+    <!-- Progress, Sparkline & Hands-Free Controls -->
+    <section class="two-col">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">PERSONAL BASELINE &amp; SHIFT LOOP</span>
+            <h2>Signal Trend &amp; Auto-Credit Progress</h2>
+          </div>
+          <span class="mode-tag" id="mode-tag">IDLE</span>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-label">
+            <span id="loop-status-label">Waiting for consent</span>
+            <strong id="loop-status-pct">0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loop-progress-bar">
+            <div class="progress-fill" id="loop-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="sparkline-wrap">
+          <svg id="sparkline-svg" viewBox="0 0 560 120" preserveAspectRatio="none" aria-label="Session pulse and breathing trend">
+            <line x1="0" y1="60" x2="560" y2="60" stroke="#D9E1EE" stroke-dasharray="4 4" />
+            <polyline id="spark-pulse" fill="none" stroke="#011F5B" stroke-width="2.5" points="" />
+            <polyline id="spark-breath" fill="none" stroke="#990000" stroke-width="2" points="" />
+          </svg>
+          <div class="spark-legend">
+            <span><i class="swatch navy"></i> Pulse (bpm)</span>
+            <span><i class="swatch red"></i> Breathing (/min)</span>
+            <span id="gesture-note" class="gesture-note"></span>
+          </div>
+        </div>
+
+        <div class="switch-bar" aria-label="Hands-free and switch-accessible shortcuts">
+          <button class="btn btn-secondary btn-sm" id="btn-manual-shift">Log Shift (Space)</button>
+          <button class="btn btn-secondary btn-sm" id="btn-snooze-bar">Snooze 5m (S)</button>
+          <button class="btn btn-outline btn-sm" id="btn-preview-lean" hidden>Preview: Simulate 13s Lean</button>
+          <button class="btn btn-outline btn-sm" id="btn-preview-blink" hidden>Preview: Double-Blink</button>
+          <button class="btn btn-outline btn-sm" id="btn-undo">Undo Last Shift (U)</button>
+        </div>
+        <p class="shortcut-help" id="shortcut-help">Shortcuts (ignored while a button, field or menu has focus): <kbd>Space</kbd> log shift · <kbd>S</kbd> snooze 5 min · <kbd>U</kbd> undo last shift · <kbd>X</kbd> wipe (asks to confirm)</p>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">POST-SHIFT SETTLING LEDGER (RAM-ONLY)</span>
+            <h2>Logged Shifts &amp; Before/After Deltas</h2>
+          </div>
+          <span class="badge badge-navy" id="ledger-count">0 Shifts</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Trigger</th>
+                <th>Hold</th>
+                <th>Pulse Δ</th>
+                <th>Breath Δ</th>
+                <th>HRV Δ</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body">
+              <tr class="empty-row">
+                <td colspan="7">No shifts logged yet. Lean forward/sideways for 12s+, double-blink, or press Space.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <p>
+      <strong>Non-Diagnostic Wellbeing Notice:</strong> ShiftLedger is an everyday comfort-habit companion built in Toronto, Ontario, Canada by John K.
+      It does not diagnose, treat, cure, or prevent any medical condition and never replaces clinical guidance. MIT License · Copyright (c) 2026 John K.
+    </p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
