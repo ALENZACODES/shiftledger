@@ -1,0 +1,23 @@
+1
+00:00:00,400 --> 00:00:27,218
+A note before we start: some screens here are an Offline Preview Replay with scripted data, and the app labels them that way. Later you will see a real Presage SmartSpectra SDK run on a recorded clip. Hi, I'm John K in Toronto, Ontario, Canada. Living with a T12 L1 spinal cord injury means long workdays seated in a mobility device. ShiftLedger is a contactless comfort-shift companion built on the Presage SmartSpectra SDK.
+
+2
+00:00:28,118 --> 00:00:46,899
+This is the real consent screen. Start stays locked until you tick the consent box. The panel says live modes are for adults eighteen and over, need a Presage API key and internet, and that the SDK automatically sends derived measurements to Presage, where Anthropic generates AI Insights. That cannot be turned off.
+
+3
+00:00:47,799 --> 00:01:19,033
+Here is a screen capture of the app in Live SDK run, recorded clip mode. The SmartSpectra node SDK, version 3.5.0, processed a free Coverr clip of a man looking at the camera through useFile, with no webcam. The raw output is saved in the repository. The SDK returned face landmarks and blinks, breathing rate readings of about 13.4 and 15.5 per minute, and pulse readings from about 81 to 97 beats per minute. It returned no HRV in this fifteen-second clip.
+
+4
+00:01:19,933 --> 00:01:39,248
+This part is the Offline Preview Replay, and the numbers on it are scripted. In the preview, a forward or sideways lean held for twelve seconds or more is credited when you sit back upright. Guards skip credit if you leave the frame, or if a lean never returns upright. Space logs a shift, S snoozes, U undoes the last shift, and X asks before wiping.
+
+5
+00:01:40,148 --> 00:02:00,871
+This ledger screen is also the Offline Preview Replay with scripted data. The pre-shift window is frozen when the lean starts, and it is compared with a twenty-second window after you sit back upright. The ledger lists the trigger, the hold time, and the pulse, breathing and HRV differences. If a window is too short, or a signal was not ready, it shows n slash a instead of a number.
+
+6
+00:02:01,771 --> 00:02:22,685
+To sum up: the repository includes the raw output of a real SDK run on a recorded clip, with no API key in it, plus the clip's credit and license. Review fixes include blocking cross-site requests, guards against false shift credits, landmark scaling for pixel coordinates, and undo. ShiftLedger is open source under the MIT License. Thanks for watching.

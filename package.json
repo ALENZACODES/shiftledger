@@ -1,0 +1,28 @@
+{
+  "name": "shiftledger",
+  "version": "1.0.0",
+  "description": "Contactless seated comfort-shift companion and post-shift settling ledger powered by Presage SmartSpectra SDK v3.5.0.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "check:sdk": "node src/check-sdk.js"
+  },
+  "keywords": [
+    "presage",
+    "smartspectra",
+    "accessibility",
+    "wellbeing",
+    "contactless",
+    "rppg"
+  ],
+  "author": "John K <john@alenza.dev>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "^3.5.0"
+  }
+}
